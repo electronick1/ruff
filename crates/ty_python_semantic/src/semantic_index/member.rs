@@ -229,8 +229,22 @@ impl MemberExpr {
                             }
                             _ => return None,
                         },
+                        // Handle boolean subscripts, like `x[True]` or `x[False]`.
+                        // In Python, `True` and `False` are equivalent to `1` and `0` for indexing.
+                        ast::Expr::BooleanLiteral(ast::ExprBooleanLiteral { value, .. }) => {
+                            let _ = write!(path, "{}", if *value { "True" } else { "False" });
+                            segments
+                                .push(SegmentInfo::new(SegmentKind::IntSubscript, start_offset));
+                        }
                         ast::Expr::StringLiteral(string) => {
                             let _ = write!(path, "{}", string.value);
+                            segments
+                                .push(SegmentInfo::new(SegmentKind::StringSubscript, start_offset));
+                        }
+                        // Handle bytes literal subscripts, like `x[b"key"]`.
+                        ast::Expr::BytesLiteral(bytes) => {
+                            let bytes_vec: Vec<u8> = bytes.value.bytes().collect();
+                            let _ = write!(path, "{}", String::from_utf8_lossy(&bytes_vec));
                             segments
                                 .push(SegmentInfo::new(SegmentKind::StringSubscript, start_offset));
                         }

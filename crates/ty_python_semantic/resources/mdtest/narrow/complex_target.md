@@ -478,3 +478,59 @@ def _(x: list[Subscriptable | NotSubscriptable]):
     if not isinstance(x[+1], NotSubscriptable):
         reveal_type(x[+1])  # revealed: Subscriptable & ~NotSubscriptable
 ```
+
+## Narrowing with boolean subscripts
+
+Narrowing should work with boolean subscripts like `x[True]` and `x[False]`:
+
+```py
+class Subscriptable:
+    def __getitem__(self, key: int) -> int:
+        return 42
+
+class NotSubscriptable: ...
+
+def _(x: list[Subscriptable | NotSubscriptable]):
+    # x[True] is equivalent to x[1]
+    if not isinstance(x[True], NotSubscriptable):
+        reveal_type(x[True])  # revealed: Subscriptable & ~NotSubscriptable
+        reveal_type(x[True][0])  # revealed: int
+
+    # x[False] is equivalent to x[0]
+    if not isinstance(x[False], NotSubscriptable):
+        reveal_type(x[False])  # revealed: Subscriptable & ~NotSubscriptable
+        reveal_type(x[False][0])  # revealed: int
+```
+
+Combined with other subscript types:
+
+```py
+def _(x: list[list[Subscriptable | NotSubscriptable]]):
+    if not isinstance(x[True][-1], NotSubscriptable):
+        reveal_type(x[True][-1])  # revealed: Subscriptable & ~NotSubscriptable
+
+    if not isinstance(x[False][0], NotSubscriptable):
+        reveal_type(x[False][0])  # revealed: Subscriptable & ~NotSubscriptable
+```
+
+## Narrowing with bytes literal subscripts
+
+Narrowing should work with bytes literal subscripts like `x[b"key"]`:
+
+```py
+def _(d: dict[bytes, str | None]):
+    if d[b"key"] is not None:
+        reveal_type(d[b"key"])  # revealed: str
+        reveal_type(d[b"other"])  # revealed: str | None
+```
+
+Combined with attribute access:
+
+```py
+class Container:
+    data: dict[bytes, int | None]
+
+def _(c: Container):
+    if c.data[b"key"] is not None:
+        reveal_type(c.data[b"key"])  # revealed: int
+```
