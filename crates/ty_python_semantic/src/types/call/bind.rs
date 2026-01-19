@@ -3190,7 +3190,7 @@ impl<'a, 'db> ArgumentTypeChecker<'a, 'db> {
         variance_in_arguments: &mut FxHashMap<BoundTypeVarIdentity<'db>, TypeVarVariance>,
         specialization_errors: &mut Vec<BindingError<'db>>,
     ) -> bool {
-        let mut assignable_to_declared_type = false;
+        let mut assignable_to_declared_type = self.arguments.len() == 0;
 
         let parameters = self.signature.parameters();
         for (argument_index, adjusted_argument_index, _, argument_type) in
